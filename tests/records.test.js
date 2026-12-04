@@ -53,3 +53,14 @@ test('activityAchievements marca recorde e posição', () => {
   assert.equal(achA.find((x) => x.key === '5k').rank, 1);
   assert.equal(achA.find((x) => x.key === 'longest').rank, 1);
 });
+
+import { computeEfforts } from '../js/core/records.js';
+test('computeEfforts e uso de esforços salvos sem pontos', () => {
+  const pts = straightTrack({ speeds: repeat(v(300), 1800) });
+  const ef = computeEfforts(pts, 'run');
+  assert.ok(Math.abs(ef['5k'] - 1500) < 2);
+  assert.equal(ef['10k'], undefined);
+  const meta = { id: 'm', sport: 'run', start: 0, summary: { distance: 6000, moving: 1800, avgSpeed: 3.33, elevGain: 0, elapsed: 1800 }, efforts: ef };
+  const r = computeRecords([meta], 'run');
+  assert.equal(r.efforts['5k'].activityId, 'm');
+});

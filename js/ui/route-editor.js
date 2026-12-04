@@ -43,7 +43,7 @@ export default {
     toast('Toque no mapa para marcar o caminho.');
 
     const last = (await listActivities())[0];
-    if (last?.points.length) map.setView([last.points[0].lat, last.points[0].lon], 15);
+    if (last?.thumb?.length) map.setView([last.thumb[0].lat, last.thumb[0].lon], 15);
     else navigator.geolocation?.getCurrentPosition((p) => map.setView([p.coords.latitude, p.coords.longitude], 15), () => {}, { maximumAge: 60000, timeout: 10000 });
   },
   unmount() { map?.remove(); map = null; },

@@ -1,10 +1,10 @@
 import { h, svg, ICONS, SPORT, topbar, formatDate, stat, modal, promptText, toast, download } from './dom.js';
 import { createMap, drawTrack, startEndMarkers, fit } from './map.js';
 import { lineChart } from './charts.js';
-import { getActivity, saveActivity, deleteActivity, listActivities, listSegments } from '../data/db.js';
+import { getActivity, saveActivity, deleteActivity, listActivities, listSegments, forEachFullActivity } from '../data/db.js';
 import { getSummary, activityAchievements } from '../core/records.js';
 import { splits, paceZones, seriesForChart } from '../core/stats.js';
-import { matchSegment, segmentLeaderboard } from '../core/segments.js';
+import { matchSegment } from '../core/segments.js';
 import { toGPX } from '../core/gpx.js';
 import { formatDuration, formatKm, formatPace, formatSpeed } from '../core/format.js';
 
@@ -61,14 +61,18 @@ async function achievementsBlock(a, all) {
   const ach = activityAchievements(a, all);
   const segs = (await listSegments()).filter((s) => s.sport === a.sport);
   const segRows = [];
-  for (const s of segs) {
-    const m = matchSegment(a.points, s);
-    if (!m) continue;
-    const lb = segmentLeaderboard(all, s);
-    const rank = lb.findIndex((x) => x.activityId === a.id) + 1;
-    segRows.push(h('div', { class: 'row' },
-      h('span', {}, s.name, h('span', { class: 'muted', style: { fontSize: '13px' } }, ` · ${rank}º de ${lb.length}`)),
-      h('span', { class: 'num' }, formatDuration(m.time))));
+  const mine = segs.map((s) => ({ s, m: matchSegment(a.points, s) })).filter((x) => x.m);
+  if (mine.length) {
+    const others = mine.map(() => []);
+    await forEachFullActivity(all.filter((o) => o.sport === a.sport && o.id !== a.id), (o) => {
+      mine.forEach(({ s }, i) => { const m = matchSegment(o.points, s); if (m) others[i].push(m.time); });
+    });
+    mine.forEach(({ s, m }, i) => {
+      const rank = 1 + others[i].filter((t) => t < m.time).length;
+      segRows.push(h('div', { class: 'row' },
+        h('span', {}, s.name, h('span', { class: 'muted', style: { fontSize: '13px' } }, ` · ${rank}º de ${others[i].length + 1}`)),
+        h('span', { class: 'num' }, formatDuration(m.time))));
+    });
   }
   if (!ach.length && !segRows.length) return null;
   const medal = (r) => (r === 1 ? 'Recorde pessoal' : `${r}º melhor`);

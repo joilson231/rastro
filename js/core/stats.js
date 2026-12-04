@@ -1,8 +1,8 @@
-import { haversine, trackDistance, elevationGain } from './geo.js';
+import { stepDistance, trackDistance, elevationGain } from './geo.js';
 
 function cumulative(points) {
   const cum = [0];
-  for (let i = 1; i < points.length; i++) cum.push(cum[i - 1] + haversine(points[i - 1], points[i]));
+  for (let i = 1; i < points.length; i++) cum.push(cum[i - 1] + stepDistance(points[i - 1], points[i]));
   return cum;
 }
 
@@ -81,8 +81,8 @@ export function paceZones(points, sport) {
   const zones = ZONES[sport].map((z) => ({ label: z.label, seconds: 0 }));
   for (let i = 1; i < points.length; i++) {
     const dt = (points[i].t - points[i - 1].t) / 1000;
-    if (dt <= 0 || dt > 30) continue;
-    const v = haversine(points[i - 1], points[i]) / dt;
+    if (dt <= 0 || dt > 30 || points[i].seg) continue;
+    const v = stepDistance(points[i - 1], points[i]) / dt;
     if (v < 0.3) continue; // parado
     const x = sport === 'run' ? 1000 / v : v * 3.6;
     const idx = ZONES[sport].findIndex((z) => x >= z.min && x < z.max);
@@ -96,7 +96,7 @@ export function seriesForChart(points) {
   const raw = points.map((p, i) => {
     if (i === 0) return 0;
     const dt = (p.t - points[i - 1].t) / 1000;
-    return dt > 0 ? (dist[i] - dist[i - 1]) / dt : 0;
+    return dt > 0 && !p.seg ? (dist[i] - dist[i - 1]) / dt : 0;
   });
   if (raw.length > 1) raw[0] = raw[1];
   const speed = raw.map((_, i) => {

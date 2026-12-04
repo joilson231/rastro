@@ -1,4 +1,4 @@
-import { haversine, trackDistance } from './geo.js';
+import { haversine, stepDistance, trackDistance } from './geo.js';
 
 export function makeSegment({ id, name, sport, points }) {
   return { id, name, sport, points, distance: trackDistance(points) };
@@ -7,7 +7,7 @@ export function makeSegment({ id, name, sport, points }) {
 export function matchSegment(points, segment, tol = 25) {
   const s = segment.points[0], e = segment.points[segment.points.length - 1];
   const cum = [0];
-  for (let k = 1; k < points.length; k++) cum.push(cum[k - 1] + haversine(points[k - 1], points[k]));
+  for (let k = 1; k < points.length; k++) cum.push(cum[k - 1] + stepDistance(points[k - 1], points[k]));
   let best = null;
   for (let i = 0; i < points.length; i++) {
     if (haversine(points[i], s) > tol) continue;
@@ -75,8 +75,8 @@ export function ghostPosition(refPoints, elapsedMs) {
 export function ghostDelta(current, refPoints) {
   let cum = 0;
   for (let i = 1; i < refPoints.length; i++) {
-    const d = haversine(refPoints[i - 1], refPoints[i]);
-    if (cum + d >= current.distance) {
+    const d = stepDistance(refPoints[i - 1], refPoints[i]);
+    if (d > 0 && cum + d >= current.distance) {
       const f = d > 0 ? (current.distance - cum) / d : 0;
       const refMs = refPoints[i - 1].t + (refPoints[i].t - refPoints[i - 1].t) * f - refPoints[0].t;
       return (current.elapsedMs - refMs) / 1000;

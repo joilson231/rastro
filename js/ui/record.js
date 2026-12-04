@@ -80,8 +80,9 @@ async function renderSetup(el) {
     if (settings.darkScreenExperimental) startQuietAudio();
     context = {
       route: routeId ? routes.find((r) => r.id === routeId) : null,
-      ghost: ghostId ? acts.find((a) => a.id === ghostId) : null,
+      ghost: null,
     };
+    if (ghostId) getActivity(ghostId).then((g) => { if (context) context.ghost = g; });
     recorder = createRecorder({ sport, routeId: routeId || null, ghostId: ghostId || null, settings });
     recorder.start();
     runCleanup();
@@ -169,6 +170,7 @@ function renderRecording(el) {
 
     let msg = '', cls = 'rec-note';
     if (s.error === 'denied') { msg = 'Localização negada. Libere em Ajustes › Privacidade › Serviços de Localização.'; cls += ' warn'; }
+    else if (s.status !== 'paused' && s.gpsAge <= 15000 && s.lastAcc > 30) { msg = `Sinal de GPS fraco (±${Math.round(s.lastAcc)} m). A distância volta a contar quando o sinal melhorar.`; cls += ' warn'; }
     else if (s.gpsAge > 15000 && s.status !== 'paused') { msg = s.points.length ? 'Sem sinal de GPS no momento…' : 'Procurando GPS…'; cls += ' warn'; }
     else if (context?.route && s.lastPoint && distanceToRoute(s.lastPoint, context.route) > 40) { msg = 'Fora da rota'; cls += ' warn'; }
     else if (context?.ghost && s.distance > 20) {
@@ -178,8 +180,10 @@ function renderRecording(el) {
     note.className = cls; note.textContent = msg;
 
     if (s.points.length !== lastCount) {
+      // só acrescenta os pontos novos (redesenhar tudo a cada segundo gasta bateria)
+      if (s.points.length < lastCount || lastCount < 0) { track.setLatLngs(latlngs(s.points)); }
+      else for (let i = lastCount; i < s.points.length; i++) track.addLatLng([s.points[i].lat, s.points[i].lon]);
       lastCount = s.points.length;
-      track.setLatLngs(latlngs(s.points));
       if (s.lastPoint) {
         const ll = [s.lastPoint.lat, s.lastPoint.lon];
         me.setLatLng(ll); if (!map.hasLayer(me)) me.addTo(map);

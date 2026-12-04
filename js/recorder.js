@@ -45,7 +45,7 @@ export function createRecorder({ sport, draft, routeId = null, ghostId = null, s
     };
   };
   const emit = () => listeners.update?.(state());
-  const save = () => kvSet('inProgress', session.draft).catch(() => {});
+  const save = () => { session.draft.savedAt = Date.now(); return kvSet('inProgress', session.draft).catch(() => {}); };
 
   function onPosition(pos) {
     error = null;

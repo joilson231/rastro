@@ -12,14 +12,19 @@ export function defaultName(sport, start) {
 
 const openPause = (draft) => draft.pauses.find((p) => p.to == null);
 
-export function createSession({ sport, start, id, draft: existing, routeId = null, ghostId = null }) {
+export function createSession({ sport, start, id, draft: existing, routeId = null, ghostId = null, now = Date.now() }) {
   const draft = existing || { id, sport, start, points: [], pauses: [], gaps: [], name: '', routeId, ghostId };
   let distance = trackDistance(draft.points);
   let last = draft.points[draft.points.length - 1] || null;
   let autopause = createAutoPause(AUTOPAUSE[draft.sport]);
   const op = openPause(draft);
   let status = op && op.kind === 'manual' ? 'paused' : 'recording';
-  if (op && op.kind !== 'manual') op.to = op.from; // auto-pausa aberta: fecha; o próximo movimento decide
+  // retomando um rascunho: o tempo com o app fechado não conta como movimento
+  if (existing && draft.savedAt && now > draft.savedAt && status !== 'paused') {
+    if (op) op.to = Math.max(op.from, draft.savedAt);
+    draft.pauses.push({ from: draft.savedAt, to: now, kind: 'closed' });
+    last = null;
+  } else if (op && op.kind !== 'manual') op.to = op.from;
 
   return {
     draft,
@@ -40,6 +45,7 @@ export function createSession({ sport, start, id, draft: existing, routeId = nul
       if (open && open.kind === 'auto') open.to = p.t;
       const before = distance;
       if (last) distance += haversine(last, p);
+      else if (draft.points.length) p = { ...p, seg: true }; // primeiro ponto após pausa: trecho novo
       draft.points.push(p);
       last = p;
       const km = Math.floor(distance / 1000);
@@ -58,6 +64,7 @@ export function createSession({ sport, start, id, draft: existing, routeId = nul
       const open = openPause(draft);
       if (open) open.to = t;
       status = 'recording';
+      last = null;
       autopause = createAutoPause(AUTOPAUSE[draft.sport]);
     },
 

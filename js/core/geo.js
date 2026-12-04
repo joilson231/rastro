@@ -8,10 +8,29 @@ export function haversine(a, b) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+// distância entre pontos consecutivos; um ponto com seg=true começa um trecho novo (após pausa)
+export function stepDistance(a, b) {
+  return b.seg ? 0 : haversine(a, b);
+}
+
 export function trackDistance(points) {
   let d = 0;
-  for (let i = 1; i < points.length; i++) d += haversine(points[i - 1], points[i]);
+  for (let i = 1; i < points.length; i++) d += stepDistance(points[i - 1], points[i]);
   return d;
+}
+
+// versão leve do trajeto (miniaturas e mapa de calor)
+export function simplifyTrack(points, minDist = 15, max = 400) {
+  if (!points.length) return [];
+  let pts = [points[0]];
+  for (const p of points) if (haversine(pts[pts.length - 1], p) >= minDist) pts.push(p);
+  if (pts.length > max - 1) {
+    const step = pts.length / (max - 1);
+    pts = Array.from({ length: max - 1 }, (_, i) => pts[Math.floor(i * step)]);
+  }
+  const last = points[points.length - 1];
+  if (pts[pts.length - 1] !== last) pts.push(last);
+  return pts.map((p) => ({ lat: p.lat, lon: p.lon }));
 }
 
 const MAX_SPEED = { run: 12, ride: 25 };

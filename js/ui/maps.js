@@ -1,8 +1,8 @@
 /* global L */
 import { h, svg, ICONS, SPORT, modal, toast } from './dom.js';
 import { createMap, latlngs, fit, GREEN } from './map.js';
-import { listActivities, listRoutes, listSegments, deleteRoute, deleteSegment } from '../data/db.js';
-import { segmentLeaderboard } from '../core/segments.js';
+import { listActivities, listRoutes, listSegments, deleteRoute, deleteSegment, forEachFullActivity } from '../data/db.js';
+import { matchSegment } from '../core/segments.js';
 import { formatKm, formatDuration } from '../core/format.js';
 
 let map = null;
@@ -39,8 +39,9 @@ export default {
       const list = acts.filter((a) => filter === 'all' || a.sport === filter);
       const all = [];
       for (const a of list) {
-        L.polyline(latlngs(a.points), { renderer, color: GREEN, weight: 3, opacity: 0.18, interactive: false }).addTo(layer);
-        all.push(...a.points);
+        const pts = a.thumb || [];
+        L.polyline(latlngs(pts), { renderer, color: GREEN, weight: 3, opacity: 0.18, interactive: false }).addTo(layer);
+        all.push(...pts);
       }
       if (all.length) fit(map, all);
       sheet.replaceChildren(h('div', { class: 'card', style: { background: 'rgba(18,18,18,.95)' } },
@@ -72,17 +73,37 @@ export default {
           : h('p', { class: 'muted', style: { fontSize: '14px', margin: 0 } }, 'Desenhe um caminho no mapa antes de sair. Durante o treino, o app avisa quando você sair dele.')));
     }
 
+    // melhores tempos por segmento: lê cada trajeto uma vez só e guarda o resultado
+    let segStats = null;
+    async function loadSegStats() {
+      const stats = new Map(segs.map((s) => [s.id, { best: null, count: 0 }]));
+      const sports = new Set(segs.map((s) => s.sport));
+      await forEachFullActivity(acts.filter((a) => sports.has(a.sport)), (a) => {
+        for (const s of segs) {
+          if (s.sport !== a.sport) continue;
+          const m = matchSegment(a.points, s);
+          if (!m) continue;
+          const st = stats.get(s.id); st.count++;
+          if (st.best == null || m.time < st.best) st.best = m.time;
+        }
+      });
+      segStats = stats;
+      if (mode === 'segments') draw();
+    }
+
     function drawSegments() {
+      if (!segStats && segs.length) loadSegStats();
       const rows = segs.map((s) => {
-        const lb = segmentLeaderboard(acts, s);
+        const st = segStats?.get(s.id);
+        const info = !segStats ? 'calculando…' : st.count ? `melhor ${formatDuration(st.best)} em ${st.count} tentativa(s)` : 'sem tentativas';
         return h('div', { class: 'row' },
           h('button', { style: { textAlign: 'left', flex: 1 }, onclick: () => show(s.points) },
             h('div', { style: { fontWeight: 600 } }, s.name),
             h('div', { class: 'muted num', style: { fontSize: '13px' } },
-              `${SPORT[s.sport].label} · ${formatKm(s.distance)} km · ${lb.length ? `melhor ${formatDuration(lb[0].time)} em ${lb.length} tentativa(s)` : 'sem tentativas'}`)),
+              `${SPORT[s.sport].label} · ${formatKm(s.distance)} km · ${info}`)),
           h('button', { class: 'icon-btn', 'aria-label': `Apagar ${s.name}`, onclick: async () => {
             if (await modal({ title: `Apagar o segmento "${s.name}"?`, actions: [{ label: 'Apagar', value: true, kind: 'danger' }, { label: 'Cancelar', value: false, kind: 'ghost' }] })) {
-              await deleteSegment(s.id); segs.splice(segs.indexOf(s), 1); toast('Segmento apagado'); draw();
+              await deleteSegment(s.id); segs.splice(segs.indexOf(s), 1); segStats?.delete(s.id); toast('Segmento apagado'); draw();
             }
           } }, '×'));
       });

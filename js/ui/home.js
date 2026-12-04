@@ -12,7 +12,7 @@ function card(a) {
   const s = getSummary(a);
   const thumb = h('div', { class: 'thumb map' });
   thumb.dataset.id = a.id;
-  thumb._points = a.points;
+  thumb._points = a.thumb || [];
   const el = h('article', { class: 'feed-item', role: 'link', tabindex: '0', onclick: () => { location.hash = `#/treino/${a.id}`; } },
     h('div', { class: 'head' },
       h('div', { class: 'sport-badge' }, svg(SPORT[a.sport].icon)),

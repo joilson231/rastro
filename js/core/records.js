@@ -1,4 +1,4 @@
-import { haversine } from './geo.js';
+import { stepDistance } from './geo.js';
 import { summarize } from './stats.js';
 
 export const RECORD_DEFS = {
@@ -14,7 +14,7 @@ export function getSummary(a) {
 export function bestEffort(points, meters) {
   if (points.length < 2) return null;
   const cum = [0];
-  for (let k = 1; k < points.length; k++) cum.push(cum[k - 1] + haversine(points[k - 1], points[k]));
+  for (let k = 1; k < points.length; k++) cum.push(cum[k - 1] + stepDistance(points[k - 1], points[k]));
   if (cum[cum.length - 1] < meters) return null;
   let best = null, i = 0;
   for (let j = 1; j < points.length; j++) {
@@ -30,6 +30,18 @@ export function bestEffort(points, meters) {
   return best;
 }
 
+// melhores tempos de um treino em cada distância de recorde: { '1k': s, ... }
+export function computeEfforts(points, sport) {
+  const out = {};
+  for (const d of RECORD_DEFS[sport] || []) {
+    const e = bestEffort(points, d.m);
+    if (e) out[d.key] = e.time;
+  }
+  return out;
+}
+
+const effortsOf = (a) => a.efforts || (a.efforts = computeEfforts(a.points || [], a.sport));
+
 export function computeRecords(activities, sport) {
   const efforts = {};
   let longest = null, bestAvgSpeed;
@@ -40,10 +52,10 @@ export function computeRecords(activities, sport) {
     if (sport === 'ride' && s.distance >= 5000 && (!bestAvgSpeed || s.avgSpeed > bestAvgSpeed.speed)) {
       bestAvgSpeed = { speed: s.avgSpeed, activityId: a.id };
     }
+    const ef = effortsOf(a);
     for (const d of RECORD_DEFS[sport]) {
-      if (s.distance < d.m) continue;
-      const e = bestEffort(a.points, d.m);
-      if (e && (!efforts[d.key] || e.time < efforts[d.key].time)) efforts[d.key] = { time: e.time, activityId: a.id };
+      const t = ef[d.key];
+      if (t != null && (!efforts[d.key] || t < efforts[d.key].time)) efforts[d.key] = { time: t, activityId: a.id };
     }
   }
   const out = { efforts, longest };
@@ -56,17 +68,17 @@ export function activityAchievements(activity, all) {
   const same = all.filter((a) => a.sport === activity.sport);
   const out = [];
   const s = getSummary(activity);
+  const myEf = effortsOf(activity);
   for (const d of RECORD_DEFS[activity.sport]) {
-    if (s.distance < d.m) continue;
-    const mine = bestEffort(activity.points, d.m);
-    if (!mine) continue;
+    const mine = myEf[d.key];
+    if (mine == null) continue;
     let rank = 1;
     for (const o of same) {
-      if (o.id === activity.id || getSummary(o).distance < d.m) continue;
-      const e = bestEffort(o.points, d.m);
-      if (e && e.time < mine.time) rank++;
+      if (o.id === activity.id) continue;
+      const t = effortsOf(o)[d.key];
+      if (t != null && t < mine) rank++;
     }
-    if (rank <= 3) out.push({ key: d.key, label: d.label, rank, time: mine.time });
+    if (rank <= 3) out.push({ key: d.key, label: d.label, rank, time: mine });
   }
   if (same.length > 1) {
     const rank = 1 + same.filter((o) => o.id !== activity.id && getSummary(o).distance > s.distance).length;

@@ -41,3 +41,16 @@ test('elevationGain ignora ruído pequeno', () => {
   const pts = Array.from({ length: 40 }, (_, i) => ({ t: i, lat: 0, lon: 0, alt: 100 + (i % 2) * 0.8, acc: 5 }));
   assert.equal(elevationGain(pts), 0);
 });
+
+import { simplifyTrack } from '../js/core/geo.js';
+test('trackDistance ignora trecho marcado como novo início (seg)', () => {
+  const pts = [{ lat: 0, lon: 0 }, { lat: 0, lon: 0.001 }, { lat: 0, lon: 0.01, seg: true }, { lat: 0, lon: 0.011 }];
+  assert.ok(Math.abs(trackDistance(pts) - 222.39) < 0.5);
+});
+test('simplifyTrack reduz pontos e mantém extremos', () => {
+  const pts = Array.from({ length: 2000 }, (_, i) => ({ t: i, lat: 0, lon: i * 1e-5, alt: null, acc: 5 }));
+  const s = simplifyTrack(pts);
+  assert.ok(s.length <= 400 && s.length > 50, `len ${s.length}`);
+  assert.deepEqual(s[0], { lat: 0, lon: 0 });
+  assert.equal(s.at(-1).lon, pts.at(-1).lon);
+});
