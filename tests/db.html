@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><body><pre id="out">rodando</pre>
+<script type="module">
+import * as db from '../js/data/db.js';
+const out = document.getElementById('out');
+try {
+  const id = db.newId();
+  await db.saveActivity({ id, sport: 'run', start: 5, points: [], pauses: [], gaps: [], name: 'x', summary: { a: 1 } });
+  const got = await db.getActivity(id);
+  if (got.summary) throw new Error('summary persistido');
+  const list = await db.listActivities();
+  if (!list.find((a) => a.id === id)) throw new Error('não listou');
+  await db.kvSet('inProgress', { id: 'p' });
+  if ((await db.kvGet('inProgress')).id !== 'p') throw new Error('kv');
+  await db.kvSet('inProgress', undefined);
+  if ((await db.kvGet('inProgress')) !== undefined) throw new Error('kv delete');
+  const json = await db.exportAll();
+  await db.deleteActivity(id);
+  const n = await db.importAll(json);
+  if (!(await db.getActivity(id))) throw new Error('import');
+  const s = await db.getSettings();
+  if (s.voice !== true) throw new Error('settings');
+  await db.deleteActivity(id);
+  out.textContent = 'OK ' + n.activities;
+} catch (e) { out.textContent = 'FAIL ' + e.message; }
+</script></body></html>
