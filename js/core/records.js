@@ -50,3 +50,27 @@ export function computeRecords(activities, sport) {
   if (bestAvgSpeed) out.bestAvgSpeed = bestAvgSpeed;
   return out;
 }
+
+// conquistas deste treino: posição (1 a 3) entre todos os treinos do mesmo esporte
+export function activityAchievements(activity, all) {
+  const same = all.filter((a) => a.sport === activity.sport);
+  const out = [];
+  const s = getSummary(activity);
+  for (const d of RECORD_DEFS[activity.sport]) {
+    if (s.distance < d.m) continue;
+    const mine = bestEffort(activity.points, d.m);
+    if (!mine) continue;
+    let rank = 1;
+    for (const o of same) {
+      if (o.id === activity.id || getSummary(o).distance < d.m) continue;
+      const e = bestEffort(o.points, d.m);
+      if (e && e.time < mine.time) rank++;
+    }
+    if (rank <= 3) out.push({ key: d.key, label: d.label, rank, time: mine.time });
+  }
+  if (same.length > 1) {
+    const rank = 1 + same.filter((o) => o.id !== activity.id && getSummary(o).distance > s.distance).length;
+    if (rank <= 3) out.push({ key: 'longest', label: activity.sport === 'run' ? 'Corrida mais longa' : 'Pedal mais longo', rank });
+  }
+  return out;
+}

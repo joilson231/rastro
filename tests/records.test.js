@@ -40,3 +40,16 @@ test('computeRecords sem treinos', () => {
   assert.deepEqual(r.efforts, {});
   assert.equal(r.longest, null);
 });
+
+import { activityAchievements } from '../js/core/records.js';
+test('activityAchievements marca recorde e posição', () => {
+  const a = mk('a', 'run', straightTrack({ speeds: repeat(v(300), 1800) }));            // 6 km a 5:00
+  const b = mk('b', 'run', straightTrack({ speeds: repeat(v(280), 400), start: 1e7 }));  // 1,4 km a 4:40
+  const ach = activityAchievements(b, [a, b]);
+  assert.deepEqual(ach.find((x) => x.key === '1k'), { key: '1k', label: '1 km', rank: 1, time: ach.find((x) => x.key === '1k').time });
+  assert.equal(ach.find((x) => x.key === '5k'), undefined);
+  const achA = activityAchievements(a, [a, b]);
+  assert.equal(achA.find((x) => x.key === '1k').rank, 2);
+  assert.equal(achA.find((x) => x.key === '5k').rank, 1);
+  assert.equal(achA.find((x) => x.key === 'longest').rank, 1);
+});
