@@ -1,0 +1,42 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { bestEffort, computeRecords, RECORD_DEFS } from '../js/core/records.js';
+import { straightTrack, repeat } from './helpers.js';
+
+const v = (pace) => 1000 / pace;
+const mk = (id, sport, points) => ({ id, sport, start: points[0].t, points, pauses: [], gaps: [], name: id });
+
+test('bestEffort retorna null se o treino é curto', () => {
+  assert.equal(bestEffort(straightTrack({ speeds: repeat(v(300), 900) }), 5000), null); // 3 km
+});
+test('bestEffort acha o km mais rápido no meio', () => {
+  const pts = straightTrack({ speeds: [...repeat(v(360), 360), ...repeat(v(240), 240), ...repeat(v(360), 1440)] });
+  const e = bestEffort(pts, 1000);
+  assert.ok(Math.abs(e.time - 240) < 2, `tempo ${e.time}`);
+});
+test('computeRecords de corrida', () => {
+  const a = mk('a', 'run', straightTrack({ speeds: repeat(v(300), 1800) })); // 6 km
+  const b = mk('b', 'run', straightTrack({ speeds: repeat(v(280), 600) }));
+  const c = mk('c', 'ride', straightTrack({ speeds: repeat(10, 2000) }));
+  const r = computeRecords([a, b, c], 'run');
+  assert.equal(r.efforts['1k'].activityId, 'b');
+  assert.equal(r.efforts['5k'].activityId, 'a');
+  assert.equal(r.efforts['10k'], undefined);
+  assert.equal(r.longest.activityId, 'a');
+  assert.equal(r.bestAvgSpeed, undefined);
+});
+test('computeRecords de pedal tem maior velocidade média', () => {
+  const c = mk('c', 'ride', straightTrack({ speeds: repeat(10, 2000) }));
+  const r = computeRecords([c], 'ride');
+  assert.equal(r.efforts['10k'].activityId, 'c');
+  assert.equal(r.bestAvgSpeed.activityId, 'c');
+});
+test('RECORD_DEFS', () => {
+  assert.deepEqual(RECORD_DEFS.run.map((d) => d.m), [1000, 5000, 10000, 21097]);
+  assert.deepEqual(RECORD_DEFS.ride.map((d) => d.m), [10000, 40000]);
+});
+test('computeRecords sem treinos', () => {
+  const r = computeRecords([], 'run');
+  assert.deepEqual(r.efforts, {});
+  assert.equal(r.longest, null);
+});
