@@ -89,13 +89,15 @@ async function menu(a, rerender) {
   const choice = await modal({
     title: a.name,
     actions: [
+      { label: 'Compartilhar imagem', value: 'share' },
       { label: 'Renomear', value: 'rename', kind: 'ghost' },
       { label: 'Exportar GPX', value: 'gpx', kind: 'ghost' },
       { label: 'Criar segmento neste trajeto', value: 'segment', kind: 'ghost' },
       { label: 'Apagar treino', value: 'delete', kind: 'danger' },
     ],
   });
-  if (choice === 'rename') {
+  if (choice === 'share') location.hash = `#/compartilhar/${a.id}`;
+  else if (choice === 'rename') {
     const name = await promptText('Renomear treino', a.name);
     if (name) { a.name = name; await saveActivity(a); rerender(); toast('Nome salvo'); }
   } else if (choice === 'gpx') {
@@ -122,7 +124,8 @@ async function render(el, id) {
     mapEl,
     h('div', { class: 'section' },
       h('div', { class: 'meta muted', style: { fontSize: '13px' } }, formatDate(a.start)),
-      h('h2', { style: { margin: '4px 0 0', fontSize: '24px', letterSpacing: '-0.02em' } }, a.name)),
+      h('h2', { style: { margin: '4px 0 0', fontSize: '24px', letterSpacing: '-0.02em' } }, a.name),
+      h('a', { class: 'btn block', href: `#/compartilhar/${a.id}`, style: { marginTop: '14px', textDecoration: 'none' } }, 'Compartilhar no Instagram')),
     h('div', { class: 'stats big', style: { paddingBottom: '18px' } },
       stat('Distância', formatKm(s.distance), 'km'),
       isRun ? stat('Ritmo médio', formatPace(s.avgPace), '/km') : stat('Vel. média', formatSpeed(s.avgSpeed), 'km/h'),

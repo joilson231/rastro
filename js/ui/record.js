@@ -218,7 +218,7 @@ function renderRecording(el) {
       await kvSet('inProgress', undefined);
       endRecording();
       if (a.gaps.length) await gapReport(a);
-      location.hash = `#/treino/${a.id}`;
+      location.hash = `#/compartilhar/${a.id}`;
     } else if (choice === 'discard') {
       const sure = await modal({ title: 'Descartar este treino?', body: 'Não dá para desfazer.', actions: [{ label: 'Descartar', value: true, kind: 'danger' }, { label: 'Voltar', value: false, kind: 'ghost' }] });
       if (!sure) return;

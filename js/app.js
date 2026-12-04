@@ -9,6 +9,7 @@ import you from './ui/you.js';
 import activity from './ui/activity.js';
 import routeEditor from './ui/route-editor.js';
 import segmentEditor from './ui/segment-editor.js';
+import share from './ui/share.js';
 
 const ROUTES = [
   [/^\/inicio$/, home, 'inicio'],
@@ -18,6 +19,7 @@ const ROUTES = [
   [/^\/treino\/([\w-]+)$/, activity, 'inicio'],
   [/^\/rota\/nova$/, routeEditor, 'mapas'],
   [/^\/segmento\/novo\/([\w-]+)$/, segmentEditor, 'mapas'],
+  [/^\/compartilhar\/([\w-]+)$/, share, 'inicio'],
 ];
 
 const viewEl = document.getElementById('view');

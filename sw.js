@@ -1,4 +1,4 @@
-const VERSION = 'rastro-v1';
+const VERSION = 'rastro-v2';
 const TILES = 'rastro-tiles';
 const MAX_TILES = 500;
 const APP_FILES = [
@@ -11,7 +11,7 @@ const APP_FILES = [
   'js/core/records.js', 'js/core/goals.js', 'js/core/segments.js', 'js/core/gpx.js', 'js/core/session.js', 'js/core/voice.js',
   'js/data/db.js',
   'js/ui/dom.js', 'js/ui/map.js', 'js/ui/charts.js', 'js/ui/home.js', 'js/ui/activity.js', 'js/ui/record.js',
-  'js/ui/maps.js', 'js/ui/route-editor.js', 'js/ui/segment-editor.js', 'js/ui/you.js',
+  'js/ui/maps.js', 'js/ui/route-editor.js', 'js/ui/segment-editor.js', 'js/ui/you.js', 'js/ui/share.js', 'js/core/card.js',
 ];
 
 self.addEventListener('install', (e) => {
